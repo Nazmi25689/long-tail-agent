@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Long Tail — Solana Token Due-Diligence Agent</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">SOLANA · COINGECKO ONCHAIN DATA</div>
+      <h1>Long Tail Due-Diligence Agent</h1>
+      <p>Paste a Solana mint address. The agent pulls price, pools, holders, authority flags and daily OHLCV from CoinGecko, then shows every number with its source. No trading, no wallet, no invented data.</p>
+      <div id="config" class="config">Checking API configuration…</div>
+    </header>
+
+    <form id="form" class="panel">
+      <label>Solana token mint address
+        <input id="address" required spellcheck="false" placeholder="e.g. So11111111111111111111111111111111111111112" value="So11111111111111111111111111111111111111112">
+      </label>
+      <label>Optional ticker
+        <input id="ticker" maxlength="20" placeholder="SOL">
+      </label>
+      <button type="submit">Run due diligence</button>
+    </form>
+
+    <div id="status" role="status"></div>
+    <section id="result" hidden>
+      <section class="panel actions-panel">
+        <h3>Export this report</h3>
+        <div class="actions">
+          <button id="export-md" type="button" class="secondary">Markdown</button>
+          <button id="export-json" type="button" class="secondary">JSON</button>
+          <button id="print-report" type="button" class="secondary">Print / PDF</button>
+        </div>
+        <div id="change-alerts"></div>
+      </section>
+      <div class="hero panel">
+        <div>
+          <div class="eyebrow" id="symbol"></div>
+          <h2 id="name"></h2>
+          <code id="mint"></code>
+          <p id="description"></p>
+        </div>
+        <div class="score"><span id="score"></span><small>review score<br>not a safety rating</small><div id="verdict" class="verdict"></div><p id="completeness" class="source"></p></div>
+      </div>
+
+      <section class="panel"><h3>Why this score?</h3><div id="breakdown" class="breakdown"></div><div id="positives" class="positives"></div></section>
+      <div id="metrics" class="grid"></div>
+
+      <section class="panel">
+        <h3>Daily price history (up to 30 candles)</h3>
+        <canvas id="chart" width="1000" height="280"></canvas>
+        <p id="marketstats" class="marketstats"></p><p class="source">Source: CoinGecko token OHLCV (most liquid pool), daily candles. Short histories are flagged instead of being presented as a full 30-day trend.</p>
+      </section>
+
+      <section class="panel">
+        <h3>Risk flags — evidence, why it matters, next check</h3>
+        <div id="risks"></div>
+        <p class="source" id="methodology"></p>
+      </section>
+
+      <section class="panel">
+        <h3>Top Solana pools</h3>
+        <div class="tablewrap"><table id="pools"></table></div>
+      </section>
+
+      <section class="panel">
+        <h3>Top holders</h3>
+        <div class="tablewrap"><table id="holders"></table></div>
+      </section>
+
+      <section class="panel">
+        <h3>Source trail</h3>
+        <ul id="sources"></ul>
+        <p class="source">Retrieved <span id="retrieved"></span>. Data by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a>.</p>
+      </section>
+    </section>
+    <section class="panel compare-panel">
+      <h3>Compare 2–4 Solana tokens</h3>
+      <p>One mint address per line. The same CoinGecko endpoints and transparent review rules are applied to every token.</p>
+      <label>Mint addresses
+        <textarea id="compare-addresses" rows="4" spellcheck="false" placeholder="Paste 2–4 Solana mint addresses, one per line"></textarea>
+      </label>
+      <div class="actions">
+        <button id="compare-button" type="button">Compare tokens</button>
+        <button id="export-compare-csv" type="button" class="secondary" disabled>Export comparison CSV</button>
+        <button id="export-compare-json" type="button" class="secondary" disabled>Export comparison JSON</button>
+      </div>
+      <div id="compare-status" role="status"></div>
+      <div id="comparison" hidden>
+        <p id="comparison-note"></p>
+        <div class="tablewrap"><table id="comparison-table"></table></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>Local risk-change history</h3>
+      <p>Snapshots stay in this browser only. Re-run a mint later to see score, reserve, concentration and risk-flag changes. No account, wallet or server-side tracking is used.</p>
+      <div id="history-empty">No local snapshots yet.</div>
+      <div class="tablewrap"><table id="history-table"></table></div>
+      <div class="actions"><button id="clear-history" type="button" class="secondary">Clear local history</button></div>
+    </section>
+
+    <footer>Research tool only — not financial advice. Verify contract addresses independently before acting.</footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
