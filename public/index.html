@@ -3,19 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Paste a Solana mint address and get a transparent, source-backed risk review report.">
+  <meta name="theme-color" content="#13294b">
   <title>Long Tail — Solana Token Due-Diligence Agent</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <main>
-    <header>
-      <div class="eyebrow">SOLANA · COINGECKO ONCHAIN DATA</div>
-      <h1>Long Tail Due-Diligence Agent</h1>
-      <p>Paste a Solana mint address. The agent pulls price, pools, holders, authority flags and daily OHLCV from CoinGecko, cross-checks supply, decimals and mint/freeze authority against read-only Solana mainnet-beta RPC, then shows every number with its source. No trading, no wallet, no signing, no invented data.</p>
+    <header class="cover">
+      <div class="tape" aria-hidden="true"></div>
+      <p class="case-tab">Case file — Solana long-tail tokens</p>
+      <h1>Long Tail<br>Due-Diligence Agent</h1>
+      <p class="lede">Paste a Solana mint address. The agent pulls price, pools, holders, authority flags and daily OHLCV from CoinGecko, cross-checks supply, decimals and mint/freeze authority against read-only Solana mainnet-beta RPC, then shows every number with its source. No trading, no wallet, no signing, no invented data.</p>
       <div id="config" class="config">Checking API configuration…</div>
     </header>
 
-    <form id="form" class="panel">
+    <form id="form" class="panel intake">
       <label>Solana token mint address
         <input id="address" required spellcheck="false" placeholder="e.g. So11111111111111111111111111111111111111112" value="So11111111111111111111111111111111111111112">
       </label>
@@ -28,7 +31,7 @@
     <div id="status" role="status"></div>
     <section id="result" hidden>
       <section class="panel actions-panel">
-        <h3>Export this report</h3>
+        <h3><span class="exhibit">Exhibit A</span>Export this report</h3>
         <div class="actions">
           <button id="export-md" type="button" class="secondary">Markdown</button>
           <button id="export-json" type="button" class="secondary">JSON</button>
@@ -37,54 +40,61 @@
         <div id="change-alerts"></div>
       </section>
       <div class="hero panel">
-        <div>
-          <div class="eyebrow" id="symbol"></div>
+        <div class="hero-id">
+          <div class="symbol-tag" id="symbol"></div>
           <h2 id="name"></h2>
           <code id="mint"></code>
           <p id="description"></p>
         </div>
-        <div class="score"><span id="score"></span><small>review score<br>not a safety rating</small><div id="verdict" class="verdict"></div><p id="completeness" class="source"></p></div>
+        <div class="score">
+          <div class="dial">
+            <span id="score"></span>
+            <small>review score<br>not a safety rating</small>
+          </div>
+          <div id="verdict" class="verdict"></div>
+          <p id="completeness" class="source"></p>
+        </div>
       </div>
 
-      <section class="panel"><h3>Why this score?</h3><div id="breakdown" class="breakdown"></div><div id="positives" class="positives"></div></section>
-      <div id="metrics" class="grid"></div>
+      <section class="panel"><h3><span class="exhibit">Exhibit B</span>Why this score?</h3><div id="breakdown" class="breakdown"></div><div id="positives" class="positives"></div></section>
+      <div id="metrics" class="grid ledger"></div>
 
-      <section class="panel">
-        <h3>On-chain check — Solana RPC (read-only)</h3>
+      <section class="panel onchain-panel">
+        <h3><span class="exhibit">Exhibit C</span>On-chain check — Solana RPC (read-only)</h3>
         <div id="onchain"></div>
         <p class="source">Source: Solana mainnet-beta JSON-RPC <code>getTokenSupply</code> + <code>getAccountInfo</code> (no wallet, no signing, no transactions). Implied FDV = CoinGecko price × on-chain ui supply. If the RPC check fails, the CoinGecko report above is unaffected.</p>
       </section>
 
       <section class="panel">
-        <h3>Daily price history (up to 30 candles)</h3>
+        <h3><span class="exhibit">Exhibit D</span>Daily price history (up to 30 candles)</h3>
         <canvas id="chart" width="1000" height="280"></canvas>
         <p id="marketstats" class="marketstats"></p><p class="source">Source: CoinGecko token OHLCV (most liquid pool), daily candles. Short histories are flagged instead of being presented as a full 30-day trend.</p>
       </section>
 
       <section class="panel">
-        <h3>Risk flags — evidence, why it matters, next check</h3>
+        <h3><span class="exhibit">Exhibit E</span>Risk flags — evidence, why it matters, next check</h3>
         <div id="risks"></div>
         <p class="source" id="methodology"></p>
       </section>
 
       <section class="panel">
-        <h3>Top Solana pools</h3>
+        <h3><span class="exhibit">Exhibit F</span>Top Solana pools</h3>
         <div class="tablewrap"><table id="pools"></table></div>
       </section>
 
       <section class="panel">
-        <h3>Top holders</h3>
+        <h3><span class="exhibit">Exhibit G</span>Top holders</h3>
         <div class="tablewrap"><table id="holders"></table></div>
       </section>
 
       <section class="panel">
-        <h3>Source trail</h3>
+        <h3><span class="exhibit">Exhibit H</span>Source trail</h3>
         <ul id="sources"></ul>
         <p class="source">Retrieved <span id="retrieved"></span>. Data by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a>.</p>
       </section>
     </section>
     <section class="panel compare-panel">
-      <h3>Compare 2–4 Solana tokens</h3>
+      <h3><span class="exhibit exhibit-light">Side by side</span>Compare 2–4 Solana tokens</h3>
       <p>One mint address per line. The same CoinGecko endpoints, read-only Solana RPC check and transparent review rules are applied to every token.</p>
       <label>Mint addresses
         <textarea id="compare-addresses" rows="4" spellcheck="false" placeholder="Paste 2–4 Solana mint addresses, one per line"></textarea>
@@ -102,7 +112,7 @@
     </section>
 
     <section class="panel">
-      <h3>Local risk-change history</h3>
+      <h3><span class="exhibit">Archive</span>Local risk-change history</h3>
       <p>Snapshots stay in this browser only. Re-run a mint later to see score, reserve, concentration and risk-flag changes. No account, wallet or server-side tracking is used.</p>
       <div id="history-empty">No local snapshots yet.</div>
       <div class="tablewrap"><table id="history-table"></table></div>

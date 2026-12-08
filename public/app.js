@@ -80,16 +80,16 @@ function renderOnchain(report) {
 function drawChart(candles) {
   const c = $("chart"), ctx = c.getContext("2d");
   ctx.clearRect(0, 0, c.width, c.height);
-  if (!candles.length) { ctx.fillStyle = "#9db8c9"; ctx.font = "24px sans-serif"; ctx.fillText("OHLCV not returned", 30, 60); return; }
+  if (!candles.length) { ctx.fillStyle = "#4c5d76"; ctx.font = "24px sans-serif"; ctx.fillText("OHLCV not returned", 30, 60); return; }
   const vals = candles.map(x => x.close), min = Math.min(...vals), max = Math.max(...vals), pad = (max - min || max || 1) * .12;
-  ctx.strokeStyle = "#35e0b2"; ctx.lineWidth = 4; ctx.beginPath();
+  ctx.strokeStyle = "#13294b"; ctx.lineWidth = 4; ctx.beginPath();
   candles.forEach((x, i) => {
     const px = 28 + i * (c.width - 56) / Math.max(1, candles.length - 1);
     const py = c.height - 28 - (x.close - min + pad) / (max - min + pad * 2) * (c.height - 56);
     i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
   });
   ctx.stroke();
-  ctx.fillStyle = "#9db8c9"; ctx.font = "18px sans-serif";
+  ctx.fillStyle = "#4c5d76"; ctx.font = "18px sans-serif";
   ctx.fillText(money(max), 28, 30); ctx.fillText(money(min), 28, c.height - 12);
 }
 
