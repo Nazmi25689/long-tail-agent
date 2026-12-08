@@ -11,7 +11,7 @@
     <header>
       <div class="eyebrow">SOLANA · COINGECKO ONCHAIN DATA</div>
       <h1>Long Tail Due-Diligence Agent</h1>
-      <p>Paste a Solana mint address. The agent pulls price, pools, holders, authority flags and daily OHLCV from CoinGecko, then shows every number with its source. No trading, no wallet, no invented data.</p>
+      <p>Paste a Solana mint address. The agent pulls price, pools, holders, authority flags and daily OHLCV from CoinGecko, cross-checks supply, decimals and mint/freeze authority against read-only Solana mainnet-beta RPC, then shows every number with its source. No trading, no wallet, no signing, no invented data.</p>
       <div id="config" class="config">Checking API configuration…</div>
     </header>
 
@@ -50,6 +50,12 @@
       <div id="metrics" class="grid"></div>
 
       <section class="panel">
+        <h3>On-chain check — Solana RPC (read-only)</h3>
+        <div id="onchain"></div>
+        <p class="source">Source: Solana mainnet-beta JSON-RPC <code>getTokenSupply</code> + <code>getAccountInfo</code> (no wallet, no signing, no transactions). Implied FDV = CoinGecko price × on-chain ui supply. If the RPC check fails, the CoinGecko report above is unaffected.</p>
+      </section>
+
+      <section class="panel">
         <h3>Daily price history (up to 30 candles)</h3>
         <canvas id="chart" width="1000" height="280"></canvas>
         <p id="marketstats" class="marketstats"></p><p class="source">Source: CoinGecko token OHLCV (most liquid pool), daily candles. Short histories are flagged instead of being presented as a full 30-day trend.</p>
@@ -79,7 +85,7 @@
     </section>
     <section class="panel compare-panel">
       <h3>Compare 2–4 Solana tokens</h3>
-      <p>One mint address per line. The same CoinGecko endpoints and transparent review rules are applied to every token.</p>
+      <p>One mint address per line. The same CoinGecko endpoints, read-only Solana RPC check and transparent review rules are applied to every token.</p>
       <label>Mint addresses
         <textarea id="compare-addresses" rows="4" spellcheck="false" placeholder="Paste 2–4 Solana mint addresses, one per line"></textarea>
       </label>

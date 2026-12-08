@@ -38,21 +38,44 @@ function download(name, content, type) {
 }
 function reportMarkdown(report, change) {
   const s = report.summary;
-  return [`# Long Tail due-diligence report — ${s.symbol || "Solana token"}`, "", `- Mint: \`${s.address}\``, `- Retrieved: ${report.retrievedAt}`, `- Review score: ${report.reviewScore} (${report.verdict?.label || ""})`, `- Data completeness: ${report.dataCompleteness?.label || "Not returned"}`, "", "> Rule-based review prompt, not a safety rating or investment advice. Data by CoinGecko.", "", "## Key metrics", "", `- Price USD: ${s.priceUsd ?? "Not returned"}`, `- FDV USD: ${s.fdvUsd ?? "Not returned"}`, `- Total reserve USD: ${s.totalReserveUsd ?? "Not returned"}`, `- Effective unlabeled top-10: ${s.effectiveTop10Percentage ?? "Not returned"}%`, `- Holders: ${s.holderCount ?? "Not returned"}`, `- GT Score: ${s.gtScore ?? "Not returned"}`, "", "## Risk flags", "", ...report.risks.flatMap(r => [`### ${r.level} · ${r.title} (−${r.deduction})`, `- Evidence: ${r.evidence}`, `- Why: ${r.why}`, `- Next check: ${r.nextCheck}`, `- Source: ${r.source}`, ""]), ...(change?.available ? ["## Change since previous local snapshot", "", `- Previous: ${change.previousRetrievedAt}`, `- Score change: ${change.scoreDelta}`, ...change.alerts.map(a => `- ${a.level}: ${a.title} — ${a.detail}`), ""] : []), "## Source trail", "", ...report.sources.map(x => `- ${x.status}: \`${x.endpoint}\``), "", report.methodology].join("\n");
+  const oc = report.onchain || {}, cc = oc.crossCheck || {};
+  const onchainLines = oc.status === "ok"
+    ? ["## On-chain check (Solana RPC, read-only)", "", `- On-chain supply: ${oc.supplyUiAmountString ?? oc.supplyUiAmount ?? "Not returned"} (decimals ${oc.decimals ?? "Not returned"}, slot ${oc.slot ?? "Not returned"})`, `- Mint authority: ${oc.mintAuthority ?? "disabled (null)"} · Freeze authority: ${oc.freezeAuthority ?? "disabled (null)"}`, `- Implied FDV (price × on-chain supply): ${cc.impliedFdvUsd ?? "Not applicable"} USD vs CoinGecko FDV ${cc.coingeckoFdvUsd ?? "Not returned"} USD`, `- Supply vs CoinGecko: ${cc.supplyVsCoingeckoPercentage ?? "Not returned"}%`, ""]
+    : ["## On-chain check (Solana RPC, read-only)", "", `- Status: ${oc.status || "unavailable"}${oc.error ? ` — ${oc.error}` : ""} (CoinGecko report unaffected)`, ""];
+  return [`# Long Tail due-diligence report — ${s.symbol || "Solana token"}`, "", `- Mint: \`${s.address}\``, `- Retrieved: ${report.retrievedAt}`, `- Review score: ${report.reviewScore} (${report.verdict?.label || ""})`, `- Data completeness: ${report.dataCompleteness?.label || "Not returned"}`, "", "> Rule-based review prompt, not a safety rating or investment advice. Data by CoinGecko.", "", "## Key metrics", "", `- Price USD: ${s.priceUsd ?? "Not returned"}`, `- FDV USD: ${s.fdvUsd ?? "Not returned"}`, `- Total reserve USD: ${s.totalReserveUsd ?? "Not returned"}`, `- Effective unlabeled top-10: ${s.effectiveTop10Percentage ?? "Not returned"}%`, `- Holders: ${s.holderCount ?? "Not returned"}`, `- GT Score: ${s.gtScore ?? "Not returned"}`, "", ...onchainLines, "## Risk flags", "", ...report.risks.flatMap(r => [`### ${r.level} · ${r.title} (−${r.deduction})`, `- Evidence: ${r.evidence}`, `- Why: ${r.why}`, `- Next check: ${r.nextCheck}`, `- Source: ${r.source}`, ""]), ...(change?.available ? ["## Change since previous local snapshot", "", `- Previous: ${change.previousRetrievedAt}`, `- Score change: ${change.scoreDelta}`, ...change.alerts.map(a => `- ${a.level}: ${a.title} — ${a.detail}`), ""] : []), "## Source trail", "", ...report.sources.map(x => `- ${x.status}: \`${x.endpoint}\``), "", report.methodology].join("\n");
 }
 function comparisonCsv(comparison) {
-  const headers = ["symbol","name","address","reviewScore","verdict","priceUsd","fdvUsd","totalReserveUsd","effectiveTop10Percentage","holderCount","gtScore","highRiskCount","riskCount","endpointsOk","endpointsTotal"];
+  const headers = ["symbol","name","address","reviewScore","verdict","priceUsd","fdvUsd","totalReserveUsd","effectiveTop10Percentage","holderCount","gtScore","highRiskCount","riskCount","endpointsOk","endpointsTotal","onchainStatus","onchainSupplyUiAmount","onchainDecimals","mintAuthorityOnchain","freezeAuthorityOnchain","impliedFdvUsd","supplyVsCoingeckoPercentage"];
   const cell = v => `"${String(v ?? "").replaceAll('"', '""')}"`;
   return [headers.join(","), ...comparison.rows.map(r => headers.map(h => cell(r[h])).join(","))].join("\n") + "\n";
 }
 
 fetch("/api/health").then(r => r.json()).then(h => {
-  $("config").textContent = h.configured ? "CoinGecko data source configured" : "CoinGecko key missing — copy .env.example to .env and add COINGECKO_API_KEY locally";
+  $("config").textContent = h.configured ? "CoinGecko data source configured · Solana RPC mainnet-beta (read-only)" : "CoinGecko key missing — copy .env.example to .env and add COINGECKO_API_KEY locally";
   $("config").className = "config " + (h.configured ? "ok" : "missing");
 }).catch(() => { $("config").textContent = "Server health check failed"; });
 
 function metric(label, value, source) {
   return `<div class="metric"><small>${esc(label)}</small><strong>${esc(value)}</strong><em>${esc(source)}</em></div>`;
+}
+function renderOnchain(report) {
+  const oc = report.onchain || {};
+  if (oc.status !== "ok") {
+    return `<p>Solana RPC check ${esc(oc.status || "unavailable")}${oc.error ? `: ${esc(oc.error)}` : ""}. The CoinGecko report is unaffected.</p>`;
+  }
+  const cc = oc.crossCheck || {};
+  const authority = (v) => v ? v : "Disabled (null)";
+  const match = (v) => v == null ? "CoinGecko not returned" : v ? "matches CoinGecko" : "differs from CoinGecko";
+  return `<div class="grid">` + [
+    metric("On-chain supply", oc.supplyUiAmountString ?? oc.supplyUiAmount ?? "Not returned", `Solana RPC getTokenSupply · raw ${oc.supplyRaw ?? "not returned"}`),
+    metric("Decimals (on-chain)", oc.decimals ?? "Not returned", `CoinGecko: ${cc.decimalsCoingecko ?? "not returned"} · ${match(cc.decimalsMatch)}`),
+    metric("Mint authority (on-chain)", authority(oc.mintAuthority), `Solana RPC getAccountInfo · ${match(cc.mintAuthorityMatch)}`),
+    metric("Freeze authority (on-chain)", authority(oc.freezeAuthority), `Solana RPC getAccountInfo · ${match(cc.freezeAuthorityMatch)}`),
+    metric("Implied FDV", cc.impliedFdvUsd == null ? "Not applicable" : money(cc.impliedFdvUsd), "CoinGecko price × on-chain supply"),
+    metric("CoinGecko FDV", money(cc.coingeckoFdvUsd), `Implied vs CoinGecko: ${pct(cc.impliedFdvVsCoingeckoFdvPercentage)}`),
+    metric("Supply vs CoinGecko", pct(cc.supplyVsCoingeckoPercentage), `CoinGecko normalized supply: ${cc.coingeckoNormalizedTotalSupply ?? "not returned"}`),
+    metric("Mint program", oc.program || oc.programId || "Not returned", `Slot ${oc.slot ?? "not returned"} · ${oc.endpoint || "Solana mainnet-beta RPC"}`),
+  ].join("") + `</div>` + (cc.note ? `<p class="source">${esc(cc.note)}</p>` : "");
 }
 function drawChart(candles) {
   const c = $("chart"), ctx = c.getContext("2d");
@@ -73,7 +96,7 @@ function drawChart(candles) {
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const button = e.target.querySelector("button");
-  button.disabled = true; $("status").textContent = "Pulling Solana onchain data from CoinGecko…"; $("result").hidden = true;
+  button.disabled = true; $("status").textContent = "Pulling CoinGecko data and read-only Solana RPC mint check…"; $("result").hidden = true;
   try {
     const r = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: $("address").value, ticker: $("ticker").value }) });
     const data = await r.json();
@@ -115,6 +138,7 @@ $("form").addEventListener("submit", async (e) => {
       metric("Honeypot", String(s.isHoneypot ?? "Not returned"), "CoinGecko token info"),
       metric("Developer holding", pct(s.developerHoldingPercentage), "CoinGecko token info"),
     ].join("");
+    $("onchain").innerHTML = renderOnchain(data);
     drawChart(data.candles);
     const ms = data.marketStats || {};
     $("marketstats").textContent = `${ms.candleCount ?? 0} daily candle(s) returned · period change ${pct(ms.periodChangePercentage)} · daily volatility ${pct(ms.dailyVolatilityPercentage)} · max drawdown ${pct(ms.maxDrawdownPercentage)}`;
@@ -149,8 +173,8 @@ $("compare-button").addEventListener("click", async () => {
     if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
     currentComparison = data.comparison;
     $("comparison-note").textContent = data.comparison.note + (data.failures?.length ? ` ${data.failures.length} mint(s) could not be reported and are listed in the export failures via the API response.` : "");
-    $("comparison-table").innerHTML = `<tr><th>Token</th><th>Score</th><th>Verdict</th><th>Price</th><th>FDV</th><th>Reserve</th><th>Effective top-10</th><th>Holders</th><th>GT</th><th>High flags</th><th>Data</th></tr>` +
-      data.comparison.rows.map(row => `<tr><td><b>${esc(row.symbol || row.name || "Token")}</b><br><code>${esc(row.address)}</code></td><td><strong>${esc(row.reviewScore)}</strong></td><td>${esc(row.verdict)}</td><td>${money(row.priceUsd)}</td><td>${money(row.fdvUsd)}</td><td>${money(row.totalReserveUsd)}</td><td>${pct(row.effectiveTop10Percentage)}</td><td>${row.holderCount?.toLocaleString() ?? "Not returned"}</td><td>${row.gtScore?.toFixed(1) ?? "Not returned"}</td><td>${esc(row.highRiskCount)} / ${esc(row.riskCount)}</td><td>${esc(row.endpointsOk)}/${esc(row.endpointsTotal)}</td></tr>`).join("");
+    $("comparison-table").innerHTML = `<tr><th>Token</th><th>Score</th><th>Verdict</th><th>Price</th><th>FDV</th><th>Implied FDV (RPC)</th><th>Mint / freeze authority (RPC)</th><th>Reserve</th><th>Effective top-10</th><th>Holders</th><th>GT</th><th>High flags</th><th>Data</th></tr>` +
+      data.comparison.rows.map(row => `<tr><td><b>${esc(row.symbol || row.name || "Token")}</b><br><code>${esc(row.address)}</code></td><td><strong>${esc(row.reviewScore)}</strong></td><td>${esc(row.verdict)}</td><td>${money(row.priceUsd)}</td><td>${money(row.fdvUsd)}</td><td>${row.impliedFdvUsd == null ? "Not applicable" : money(row.impliedFdvUsd)}</td><td>${row.onchainStatus === "ok" ? `${esc(row.mintAuthorityOnchain)} / ${esc(row.freezeAuthorityOnchain)}` : esc(row.onchainStatus || "unavailable")}</td><td>${money(row.totalReserveUsd)}</td><td>${pct(row.effectiveTop10Percentage)}</td><td>${row.holderCount?.toLocaleString() ?? "Not returned"}</td><td>${row.gtScore?.toFixed(1) ?? "Not returned"}</td><td>${esc(row.highRiskCount)} / ${esc(row.riskCount)}</td><td>${esc(row.endpointsOk)}/${esc(row.endpointsTotal)}</td></tr>`).join("");
     $("comparison").hidden = false;
     $("export-compare-csv").disabled = false;
     $("export-compare-json").disabled = false;

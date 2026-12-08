@@ -5,6 +5,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildReport, isSolanaAddress } from "./src/report.mjs";
 import { buildComparison } from "./src/insights.mjs";
+import { fetchSolanaMint } from "./src/solana.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 if (existsSync(join(root, ".env"))) {
@@ -46,7 +47,12 @@ async function analyze(address, ticker) {
     ["holders", `/onchain/networks/solana/tokens/${a}/top_holders?holders=10`],
     ["ohlcv", `/onchain/networks/solana/tokens/${a}/ohlcv/day?aggregate=1&limit=30`],
   ];
-  const settled = await Promise.allSettled(calls.map(([, path]) => cg(path)));
+  // Read-only Solana RPC runs alongside CoinGecko; fetchSolanaMint never
+  // throws, so an RPC failure degrades to report.onchain.status="error".
+  const [settled, onchain] = await Promise.all([
+    Promise.allSettled(calls.map(([, path]) => cg(path))),
+    fetchSolanaMint(address),
+  ]);
   const data = {};
   const sources = calls.map(([name, path], idx) => {
     const r = settled[idx];
@@ -63,14 +69,20 @@ async function analyze(address, ticker) {
     err.sources = sources;
     throw err;
   }
-  return buildReport({ address, ticker, ...data, sources, retrievedAt: new Date().toISOString() });
+  sources.push({
+    name: "solana-rpc",
+    endpoint: "Solana JSON-RPC getTokenSupply + getAccountInfo (mainnet-beta, read-only)",
+    status: onchain.status === "ok" ? "ok" : "error",
+    ...(onchain.status !== "ok" ? { error: onchain.error } : {}),
+  });
+  return buildReport({ address, ticker, ...data, onchain, sources, retrievedAt: new Date().toISOString() });
 }
 
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml" };
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host}`);
-    if (url.pathname === "/api/health") return send(res, 200, { ok: true, configured: Boolean(apiKey), network: "solana" });
+    if (url.pathname === "/api/health") return send(res, 200, { ok: true, configured: Boolean(apiKey), network: "solana", solanaRpc: "mainnet-beta (read-only)" });
     if ((url.pathname === "/api/analyze" || url.pathname === "/api/compare") && req.method === "POST") {
       if (!apiKey) return send(res, 503, { error: "COINGECKO_API_KEY is not configured. Copy .env.example to .env and add the Analyst key locally; no sample data is shown instead." });
       let body = "";

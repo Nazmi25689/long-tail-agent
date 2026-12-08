@@ -60,7 +60,11 @@ export function compareSnapshots(previous,current){
 export function buildComparison(reports){
   const rows=(reports??[]).map(report=>{
     const snap=snapshotReport(report),s=report.summary??{};
-    return {...snap,marketCapUsd:valueOrNull(s.marketCapUsd),volume24hUsd:valueOrNull(s.volume24hUsd),priceChange24h:valueOrNull(s.priceChange24h),fdvToTopPoolReserveRatio:valueOrNull(s.fdvToTopPoolReserveRatio),riskCount:(report.risks??[]).length,missingFields:report.dataCompleteness?.missingFields??[]};
+    const oc=report.onchain??{},cc=oc.crossCheck??{};
+    return {...snap,marketCapUsd:valueOrNull(s.marketCapUsd),volume24hUsd:valueOrNull(s.volume24hUsd),priceChange24h:valueOrNull(s.priceChange24h),fdvToTopPoolReserveRatio:valueOrNull(s.fdvToTopPoolReserveRatio),riskCount:(report.risks??[]).length,missingFields:report.dataCompleteness?.missingFields??[],
+      onchainStatus:oc.status??"unavailable",onchainSupplyUiAmount:valueOrNull(oc.supplyUiAmount),onchainDecimals:valueOrNull(oc.decimals),
+      mintAuthorityOnchain:oc.status==="ok"?(oc.mintAuthority??"disabled"):null,freezeAuthorityOnchain:oc.status==="ok"?(oc.freezeAuthority??"disabled"):null,
+      impliedFdvUsd:valueOrNull(cc.impliedFdvUsd),supplyVsCoingeckoPercentage:valueOrNull(cc.supplyVsCoingeckoPercentage)};
   });
   const ranked=[...rows].sort((a,b)=>(b.reviewScore??-1)-(a.reviewScore??-1));
   return {
@@ -69,11 +73,25 @@ export function buildComparison(reports){
     count:rows.length,
     rows,
     highestReviewScore:ranked[0]?{address:ranked[0].address,symbol:ranked[0].symbol,reviewScore:ranked[0].reviewScore}:null,
-    note:"Comparison uses the same transparent rule score for every mint. A higher score means fewer triggered review flags in returned CoinGecko fields, not that a token is safe.",
+    note:"Comparison uses the same transparent rule score for every mint. A higher score means fewer triggered review flags in returned CoinGecko fields, not that a token is safe. On-chain columns come from read-only Solana mainnet-beta RPC (getTokenSupply/getAccountInfo); implied FDV = CoinGecko price × on-chain ui supply.",
   };
 }
 
 const fmt=(v,suffix="")=>v==null?"Not returned":`${v}${suffix}`;
+export function onchainMarkdownLines(onchain){
+  if(!onchain||onchain.status!=="ok"){
+    return [`- Status: ${onchain?.status??"unavailable"}${onchain?.error?` — ${onchain.error}`:""} (CoinGecko report unaffected)`];
+  }
+  const cc=onchain.crossCheck??{};
+  return [
+    `- Status: ok (${onchain.endpoint??"Solana mainnet-beta RPC"}, slot ${fmt(onchain.slot)})`,
+    `- On-chain supply: ${onchain.supplyUiAmountString??fmt(onchain.supplyUiAmount)} (raw ${fmt(onchain.supplyRaw)}, decimals ${fmt(onchain.decimals)})`,
+    `- Mint authority: ${onchain.mintAuthority??"disabled (null)"} · Freeze authority: ${onchain.freezeAuthority??"disabled (null)"}`,
+    `- Implied FDV (CoinGecko price × on-chain supply): ${fmt(cc.impliedFdvUsd)} USD vs CoinGecko FDV ${fmt(cc.coingeckoFdvUsd)} USD (${fmt(cc.impliedFdvVsCoingeckoFdvPercentage,"%")})`,
+    `- Supply vs CoinGecko normalized supply: ${fmt(cc.supplyVsCoingeckoPercentage,"%")} · Decimals match: ${cc.decimalsMatch==null?"unknown":cc.decimalsMatch}`,
+    `- ${cc.note??""}`,
+  ];
+}
 export function reportToMarkdown(report,change=null){
   const s=report.summary??{};
   const lines=[
@@ -97,6 +115,10 @@ export function reportToMarkdown(report,change=null){
     `| Effective unlabeled top-10 | ${fmt(s.effectiveTop10Percentage,"%")} |`,
     `| Holders | ${fmt(s.holderCount)} |`,
     `| GT Score | ${fmt(s.gtScore)} |`,
+    "",
+    "## On-chain check (Solana RPC, read-only)",
+    "",
+    ...onchainMarkdownLines(report.onchain),
     "",
     "## Score breakdown",
     "",
@@ -122,6 +144,6 @@ export function reportToMarkdown(report,change=null){
 
 const csvCell=(v)=>`"${String(v??"").replaceAll('"','""')}"`;
 export function comparisonToCsv(comparison){
-  const headers=["symbol","name","address","reviewScore","verdict","priceUsd","fdvUsd","totalReserveUsd","effectiveTop10Percentage","holderCount","gtScore","highRiskCount","riskCount","endpointsOk","endpointsTotal"];
+  const headers=["symbol","name","address","reviewScore","verdict","priceUsd","fdvUsd","totalReserveUsd","effectiveTop10Percentage","holderCount","gtScore","highRiskCount","riskCount","endpointsOk","endpointsTotal","onchainStatus","onchainSupplyUiAmount","onchainDecimals","mintAuthorityOnchain","freezeAuthorityOnchain","impliedFdvUsd","supplyVsCoingeckoPercentage"];
   return [headers.join(","),...(comparison?.rows??[]).map(row=>headers.map(h=>csvCell(row[h])).join(","))].join("\n")+"\n";
 }
