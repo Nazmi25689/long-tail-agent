@@ -14,18 +14,19 @@
       <div class="tape" aria-hidden="true"></div>
       <p class="case-tab">Case file — Solana long-tail tokens</p>
       <h1>Long Tail<br>Due-Diligence Agent</h1>
-      <p class="lede">Paste a Solana mint address. The agent pulls price, pools, holders, authority flags and daily OHLCV from CoinGecko, cross-checks supply, decimals and mint/freeze authority against read-only Solana mainnet-beta RPC, then shows every number with its source. No trading, no wallet, no signing, no invented data.</p>
+      <p class="lede">See the evidence behind a Solana token’s risk score: prices, liquidity, and holders from CoinGecko, plus a read-only on-chain mint check. No wallet, signing, or trading.</p>
       <div id="config" class="config">Checking API configuration…</div>
     </header>
 
     <form id="form" class="panel intake">
       <label>Solana token mint address
-        <input id="address" required spellcheck="false" placeholder="e.g. So11111111111111111111111111111111111111112" value="So11111111111111111111111111111111111111112">
+        <input id="address" required spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="mint-example" placeholder="e.g. So11111111111111111111111111111111111111112" value="So11111111111111111111111111111111111111112">
+        <span id="mint-example" class="source">Wrapped SOL is filled in. Run a live review or paste another mint.</span>
       </label>
       <label>Optional ticker
-        <input id="ticker" maxlength="20" placeholder="SOL">
+        <input id="ticker" maxlength="20" placeholder="e.g. SOL">
       </label>
-      <button type="submit">Run due diligence</button>
+      <button type="submit">Run live review</button>
     </form>
 
     <div id="status" role="status"></div>
