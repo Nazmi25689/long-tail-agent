@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 const money = (v) => v == null ? "Not returned" : "$" + Number(v).toLocaleString(undefined, { maximumFractionDigits: v < 1 ? 8 : 2 });
 const pct = (v) => v == null ? "Not returned" : Number(v).toFixed(2) + "%";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shortMint = (address) => address.length > 14 ? `${address.slice(0, 6)}…${address.slice(-6)}` : address;
 let currentReport = null, currentChange = null, currentComparison = null;
 const HISTORY_KEY = "long-tail-snapshots-v1";
 const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch { return []; } };
@@ -174,7 +175,7 @@ $("compare-button").addEventListener("click", async () => {
     currentComparison = data.comparison;
     $("comparison-note").textContent = data.comparison.note + (data.failures?.length ? ` ${data.failures.length} mint(s) could not be reported and are listed in the export failures via the API response.` : "");
     $("comparison-table").innerHTML = `<tr><th>Token</th><th>Score</th><th>Verdict</th><th>Price</th><th>FDV</th><th>Implied FDV (RPC)</th><th>Mint / freeze authority (RPC)</th><th>Reserve</th><th>Effective top-10</th><th>Holders</th><th>GT</th><th>High flags</th><th>Data</th></tr>` +
-      data.comparison.rows.map(row => `<tr><td><b>${esc(row.symbol || row.name || "Token")}</b><br><code>${esc(row.address)}</code></td><td><strong>${esc(row.reviewScore)}</strong></td><td>${esc(row.verdict)}</td><td>${money(row.priceUsd)}</td><td>${money(row.fdvUsd)}</td><td>${row.impliedFdvUsd == null ? "Not applicable" : money(row.impliedFdvUsd)}</td><td>${row.onchainStatus === "ok" ? `${esc(row.mintAuthorityOnchain)} / ${esc(row.freezeAuthorityOnchain)}` : esc(row.onchainStatus || "unavailable")}</td><td>${money(row.totalReserveUsd)}</td><td>${pct(row.effectiveTop10Percentage)}</td><td>${row.holderCount?.toLocaleString() ?? "Not returned"}</td><td>${row.gtScore?.toFixed(1) ?? "Not returned"}</td><td>${esc(row.highRiskCount)} / ${esc(row.riskCount)}</td><td>${esc(row.endpointsOk)}/${esc(row.endpointsTotal)}</td></tr>`).join("");
+      data.comparison.rows.map(row => `<tr><td><b>${esc(row.symbol || row.name || "Token")}</b><br><code title="${esc(row.address)}">${esc(shortMint(row.address))}</code></td><td><strong>${esc(row.reviewScore)}</strong></td><td>${esc(row.verdict)}</td><td>${money(row.priceUsd)}</td><td>${money(row.fdvUsd)}</td><td>${row.impliedFdvUsd == null ? "Not applicable" : money(row.impliedFdvUsd)}</td><td>${row.onchainStatus === "ok" ? `${esc(row.mintAuthorityOnchain)} / ${esc(row.freezeAuthorityOnchain)}` : esc(row.onchainStatus || "unavailable")}</td><td>${money(row.totalReserveUsd)}</td><td>${pct(row.effectiveTop10Percentage)}</td><td>${row.holderCount?.toLocaleString() ?? "Not returned"}</td><td>${row.gtScore?.toFixed(1) ?? "Not returned"}</td><td>${esc(row.highRiskCount)} / ${esc(row.riskCount)}</td><td>${esc(row.endpointsOk)}/${esc(row.endpointsTotal)}</td></tr>`).join("");
     $("comparison").hidden = false;
     $("export-compare-csv").disabled = false;
     $("export-compare-json").disabled = false;

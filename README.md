@@ -8,6 +8,8 @@ It does **not** trade, connect a wallet, sign anything, move funds, or invent nu
 
 <https://long-tail-agent-production.up.railway.app/> — try mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (USDC). Health check: `/api/health`.
 
+[Watch the Long Tail AI Agent demo](https://youtu.be/Ux2BEFFd420).
+
 ## Setup
 
 Requirements: Node.js 20+ (no npm dependencies).
@@ -61,21 +63,17 @@ The report's "On-chain check" panel cross-displays these against CoinGecko: impl
 - `POST /api/compare` accepts 2–4 unique Solana mint addresses and applies the same four CoinGecko endpoints, the read-only Solana RPC check and review rules to each. Partial failures are returned openly; comparison rows and CSV export include on-chain supply, decimals, authorities and implied FDV.
 - The browser stores report snapshots locally only. Re-running a mint shows review-score, reserve, concentration and risk-flag changes; this is not background monitoring or server-side tracking.
 - Single reports export as Markdown, JSON or print/PDF. Comparisons export as CSV or JSON.
-- Online-demo preparation is documented in `docs/DEPLOYMENT.md`; no deployment has been made from this repository state.
+- The public deployment is linked in [Live demo](#live-demo); see [deployment notes](docs/DEPLOYMENT.md) for setup.
 
 ## Screenshots
 
-Captured from a real Wrapped SOL CoinGecko response (all four endpoints returned 200). No API key appears in the screenshots.
+Captured from the public demo using live CoinGecko and Solana data. Values may differ when you [run a live report](#live-demo).
 
-![Desktop report](docs/screenshots/01-desktop-report.png)
+![Live Solana token report showing its review score and supporting checks](docs/screenshots/live-report.jpg)
 
-![Mobile report](docs/screenshots/02-mobile-report.png)
+![Live comparison of two Solana tokens, showing metrics and data completeness](docs/screenshots/live-comparison.jpg)
 
-![Landing page](docs/screenshots/03-landing.png)
-
-![Token comparison](docs/screenshots/04-comparison.png)
-
-See `docs/SCREENSHOTS.md` for capture notes, `docs/SUBMISSION_DRAFT.md` for submission copy, and `docs/DEMO_VIDEO.md` plus `docs/demo-preview.mp4` for demo material.
+See the [demo video outline](docs/DEMO_VIDEO.md).
 
 ## Attribution
 
@@ -84,7 +82,7 @@ Data by [CoinGecko](https://www.coingecko.com). The UI footer and source trail a
 ## Submission checklist
 
 - [x] Verify a live Wrapped SOL report through the secure CoinGecko connector (4/4 endpoints returned 200).
-- [x] Capture desktop/mobile screenshots from real returned data and embed them above.
-- [ ] Record a demo video of up to 3 minutes.
-- [ ] Publish a public GitHub repository (owner confirmation required).
-- [ ] Submit the live demo/repo link on Superteam Earn before **2026-12-16 07:59 Asia/Shanghai**.
+- [x] Add verified screenshots of live report and comparison results to the README.
+- [x] Publish the [demo video](https://youtu.be/Ux2BEFFd420).
+- [x] Publish the public GitHub repository.
+- [x] Superteam Earn submission received (deadline: **2026-12-16 07:59 Asia/Shanghai**).

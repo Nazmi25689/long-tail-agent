@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildReport, isSolanaAddress } from "./src/report.mjs";
 import { buildComparison } from "./src/insights.mjs";
 import { fetchSolanaMint } from "./src/solana.mjs";
@@ -30,10 +30,16 @@ async function cg(path) {
   });
   const text = await response.text();
   let json;
-  try { json = JSON.parse(text); } catch { json = { raw: text.slice(0, 300) }; }
+  try { json = JSON.parse(text); } catch { /* A non-JSON body is never a successful source. */ }
   if (!response.ok) {
     const err = new Error(json?.status?.error_message || json?.error || `CoinGecko HTTP ${response.status}`);
     err.status = response.status;
+    throw err;
+  }
+  const attributes = json?.data?.attributes;
+  if (!attributes || typeof attributes !== "object" || Array.isArray(attributes)) {
+    const err = new Error("CoinGecko returned an invalid data response.");
+    err.status = 502;
     throw err;
   }
   return json;
@@ -66,6 +72,7 @@ async function analyze(address, ticker) {
   });
   if (!data.token && !data.info) {
     const err = new Error("CoinGecko returned neither token data nor token info for this address.");
+    err.status = 502;
     err.sources = sources;
     throw err;
   }
@@ -79,7 +86,7 @@ async function analyze(address, ticker) {
 }
 
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml" };
-const server = createServer(async (req, res) => {
+export const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host}`);
     if (url.pathname === "/api/health") return send(res, 200, { ok: true, configured: Boolean(apiKey), network: "solana", solanaRpc: "mainnet-beta (read-only)" });
@@ -116,4 +123,6 @@ const server = createServer(async (req, res) => {
     return send(res, err.status || 500, { error: String(err.message || err), sources: err.sources });
   }
 });
-server.listen(port, () => console.log(`Long Tail Agent listening on http://localhost:${port} (CoinGecko key ${apiKey ? "configured" : "missing"})`));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  server.listen(port, () => console.log(`Long Tail Agent listening on http://localhost:${port} (CoinGecko key ${apiKey ? "configured" : "missing"})`));
+}
