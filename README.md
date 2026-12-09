@@ -4,6 +4,10 @@ A research agent for the Superteam Earn **Long Tail: AI Agents with CoinGecko Da
 
 It does **not** trade, connect a wallet, sign anything, move funds, or invent numbers. If the API key is missing or a field is not returned, the UI says so instead of showing sample data. If the Solana RPC check fails, the report says so and the CoinGecko report is unaffected.
 
+## Live demo
+
+<https://long-tail-agent-production.up.railway.app/> — try mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (USDC). Health check: `/api/health`.
+
 ## Setup
 
 Requirements: Node.js 20+ (no npm dependencies).
